@@ -8,6 +8,7 @@ router.post("/signup",authServices.signUp)
 router.post("/login",authServices.login)
 router.put("/confirm",authServices.confirmEmail)
 router.post("/logout",authServices.logoutAndRevokeToken)
+router.post("/login-gmail",authServices.loginWithGmail)
 
 
 export default router;  // import by any name

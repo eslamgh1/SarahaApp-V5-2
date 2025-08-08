@@ -1,10 +1,13 @@
-import 'dotenv/config'
+// import 'dotenv/config'
+import dotenv from 'dotenv'
+dotenv.config({ path: './src/config/.env' })
+
 import express from 'express';
 import bootstrap from './src/app.controller.js';
 
 
 const app = express()
-const port = process.env.PORT
+const port = process.env.PORT || 5000;
 bootstrap(app, express);
 
 

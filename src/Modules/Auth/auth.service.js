@@ -1,4 +1,4 @@
-import { userModel } from "../../DB/Models/user.model.js";
+import { providers, userModel } from "../../DB/Models/user.model.js";
 import { encrypt } from "../../Utils/encryption.js";
 import { compare, hashPassword } from "../../Utils/hash.utils.js";
 import { successResponse } from "../../Utils/successResponse.utils.js";
@@ -8,6 +8,7 @@ import { signToken, verifyToken } from "../../Utils/token.utils.js";
 import { emitter, sendEmail } from "../../Utils/sendEmail.utils.js";
 import { customAlphabet, nanoid } from "nanoid";
 import revokeTokenModel from "../../DB/Models/revoke-token.model.js";
+import { OAuth2Client } from "google-auth-library";
 
 // =============  signUp ==================================//
 export const signUp = async (req, res, next) => {
@@ -28,8 +29,8 @@ export const signUp = async (req, res, next) => {
   const encryptPhone = encrypt(phone);
   // creating user
 
-  const otp = nanoid()
-  console.log(otp)
+  const otp = nanoid();
+  console.log(otp);
 
   const user = await userModel.create({
     firstName,
@@ -166,5 +167,96 @@ export const logoutAndRevokeToken = async (req, res, next) => {
     statusCode: 201,
     message: "User loggedout successfully",
     data: revokeToken,
+  });
+};
+
+// =============  Log In With Gmail ==================================//
+async function verifyGooleAccount({ idToken }) {
+  const client = new OAuth2Client();
+  const ticket = await client.verifyIdToken({
+    idToken,
+    audience: process.env.CLIENT_ID,
+  });
+  const payload = ticket.getPayload();
+  return payload;
+}
+
+export const loginWithGmail = async (req, res, next) => {
+  const { idToken } = req.body;
+  // // const { authorization } = req.headers;
+
+  const { email, email_verified, picture, given_name, family_name } =
+    await verifyGooleAccount({ idToken });
+
+  if (!email_verified) {
+    return next(new Error("Email not verfied", { cause: 404 }));
+  }
+
+  const user = await userModel.findOne({ email });
+  console.log(user);
+
+  if (user) {
+    if (user.provider == providers.google) {
+      const accessToken = signToken({
+        payLoad: { _id: user._id },
+        options: {
+          issuer: "SarahApp-2025",
+          subject: "Authentication",
+          expiresIn: "1y",
+          jwtid: nanoid(),
+        },
+      });
+
+      const refreshToken = signToken({
+        payLoad: { _id: user._id },
+        options: {
+          issuer: "SarahApp-2025",
+          subject: "Authentication",
+          expiresIn: "1y",
+        },
+      });
+
+      successResponse({
+        res,
+        statusCode: 201,
+        message: "User loggd successfully",
+        data: {accessToken,refreshToken}
+      });
+    }
+  }
+
+  const newUser = await userModel.create({
+    firstName: given_name,
+    lastName: family_name,
+    photo: picture,
+    email,
+    provider: providers.google,
+    confirmEmail: Date.now(),
+  });
+
+  const accessToken = signToken({
+    payLoad: { _id: newUser._id },
+    options: {
+      issuer: "SarahApp-2025",
+      subject: "Authentication",
+      expiresIn: "1y",
+      jwtid: nanoid(),
+    },
+  });
+
+  const refreshToken = signToken({
+    payLoad: { _id: newUser._id },
+    options: {
+      issuer: "SarahApp-2025",
+      subject: "Authentication",
+      expiresIn: "1y",
+    },
+  });
+
+  successResponse({
+    res,
+    statusCode: 201,
+    message: "User is created by Gmail successfully",
+    data: newUser,
   });
 };

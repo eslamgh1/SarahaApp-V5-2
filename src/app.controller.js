@@ -2,10 +2,12 @@ import connectDB from "./DB/connection.js";
 import authRouter from "./Modules/Auth/auth.controller.js"
 import messageRouter from "./Modules/Messages/message.controller.js"
 import userRouter from "./Modules/User/user.controller.js"
+import cors from 'cors'
 
 
 const bootstrap=(app,express)=>{
 app.use(express.json()); // parse body = global middleware
+app.use(cors())
 
 app.use("/api/auth",authRouter)
 app.use("/api/message",messageRouter)

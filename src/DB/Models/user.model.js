@@ -11,6 +11,12 @@ export const userRoles = {
   admin: "admin",
 };
 
+
+export const providers = {
+  system: "SYSTEM",
+  google: "GOOGLE",
+};
+
 const userSchema = new mongoose.Schema(
   {
     firstName: {
@@ -36,11 +42,13 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true,
+      required: function(){
+        return this.provider === providers.system ? true: false; 
+      }
     },
     age: {
       type: Number,
-      required: true,
+      required: false,
       min: 18,
       max: 60,
     },
@@ -53,7 +61,7 @@ const userSchema = new mongoose.Schema(
       default: genderEnum.male,
     },
     phone: String,
-    confirmEmail: Boolean || Date,
+    confirmEmail: Date,
     confirmed: {
       type: Boolean,
       default: false,
@@ -70,6 +78,15 @@ const userSchema = new mongoose.Schema(
     isConfirmed:{
       type:Boolean,
       default:false,
+    },
+    photo:String,
+    provider:{
+      type:String,
+      enum:{
+        values:Object.values(providers),
+        message:"Provider must be either system or google"
+      },
+      default:providers.system,
     }
   },
   

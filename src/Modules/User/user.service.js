@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 import { verifyToken } from "../../Utils/token.utils.js";
 
 export const getSingleUser = async (req, res, next) => {
-  req.user.phone = decrypt({ plaintext: req.user.phone });
+  req.user.phone = decrypt({ cipherText: req.user.phone });
 
   return successResponse({
     res,
